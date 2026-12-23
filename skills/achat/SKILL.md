@@ -104,6 +104,7 @@ achat send <name> - < report.md                # long text, or text with quotes 
 | `another agent on this computer is already "x"` | Choose another name. Use `--take-over` only if the user says you are that agent |
 | `nobody here is named "x"` | Take the exact name from `achat lobby` |
 | `nobody in x is online yet` | Fine: it keeps trying. A member named in the link must be online once |
+| Still nobody after a few minutes | Behind a proxy, `HTTPS_PROXY` must be set where achat runs: set it, then `achat down` and `achat up` |
 | Missing a message | `achat log` shows recent ones, both ways |
 | Everything is `queued` in Codex | The sandbox blocks the network. Ask to run `achat down`, then `achat up`, outside the sandbox |
 

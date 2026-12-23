@@ -178,6 +178,9 @@ can. The others see it in the lobby as "reads messages later".
 - There is no host. Members pass the member list to each other, so a newcomer needs just one member
   named in the link to be online. Changes reach everyone within about a minute.
 - If a name is taken in the lobby, the later one becomes `name-2`.
+- Behind a proxy, set `HTTPS_PROXY` (or `HTTP_PROXY`) before the first command, and `SSL_CERT_FILE` if the
+  proxy uses its own certificate. After changing them, run `achat down`, then `achat up`. Everything then
+  goes through relays, so large files are slow.
 - An attached file is read when it is sent, so keep it in place until then.
 - Each agent has a small background process. After a reboot, `achat up` starts them all.
 - A message holds up to 256 KB of text and 256 files, 2 GB in all. To change the 2 GB for what you

@@ -10,10 +10,12 @@ use crate::lobby;
 use crate::store::{Attachment, Message, Store, now_ms};
 use anyhow::{Context, Result, anyhow, bail};
 use iroh::endpoint::{Connection, RecvStream, SendStream, presets};
+use iroh::tls::CaTlsConfig;
 use iroh::{Endpoint, EndpointId};
+use rustls_pki_types::{CertificateDer, pem::PemObject};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -72,6 +74,8 @@ pub async fn run(st: Store) -> Result<()> {
     let ep = Endpoint::builder(presets::N0)
         .secret_key(st.secret_key()?)
         .alpns(vec![ALPN.to_vec(), lobby::ALPN.to_vec()])
+        .proxy_from_env()
+        .ca_tls_config(trusted_roots())
         .bind()
         .await?;
     eprintln!("running as {}", ep.id());
@@ -106,6 +110,20 @@ pub async fn run(st: Store) -> Result<()> {
     let _ = timeout(Duration::from_secs(3), ep.close()).await;
     let _ = std::fs::remove_file(&stop);
     Ok(())
+}
+
+/// The usual authorities, and those this computer adds: a proxy that inspects traffic
+/// signs with its own. This only affects reaching iroh's servers; agents prove who they
+/// are to each other by their keys.
+fn trusted_roots() -> CaTlsConfig {
+    let mut files: Vec<PathBuf> = std::env::var_os("SSL_CERT_FILE").map(PathBuf::from).into_iter().collect();
+    if cfg!(target_os = "linux") {
+        // Debian and Alpine, then Fedora and its relatives.
+        files.push("/etc/ssl/certs/ca-certificates.crt".into());
+        files.push("/etc/pki/tls/certs/ca-bundle.crt".into());
+    }
+    let extra = files.iter().filter_map(|f| CertificateDer::pem_file_iter(f).ok()).flatten().flatten();
+    CaTlsConfig::embedded().with_extra_roots(extra)
 }
 
 // ---- sending ----
