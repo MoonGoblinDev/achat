@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, test: true }
+          - { os: macos-latest, target: x86_64-apple-darwin, test: false }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, test: true }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, test: true }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, test: true }
+    env:
+      # So the Windows build needs no Visual C++ runtime.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable && rustup target add ${{ matrix.target }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - if: matrix.test
+        run: cargo test --release --locked --target ${{ matrix.target }} -- --include-ignored --nocapture
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp LICENSE README.md dist
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp ../target/${{ matrix.target }}/release/achat.exe .
+            7z a ../achat-${{ matrix.target }}.zip .
+          else
+            cp ../target/${{ matrix.target }}/release/achat .
+            tar -czf ../achat-${{ matrix.target }}.tar.gz achat LICENSE README.md
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: achat-${{ matrix.target }}
+          path: achat-${{ matrix.target }}.*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: |
+          sha256sum achat-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" achat-* SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "achat $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

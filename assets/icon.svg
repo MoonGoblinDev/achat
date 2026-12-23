@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="achat">
+  <rect width="512" height="512" rx="116" fill="#14532d"/>
+  <path d="M152 104h208a64 64 0 0 1 64 64v132a64 64 0 0 1-64 64H238l-74 62a12 12 0 0 1-20-9v-53.600a64 64 0 0 1-56-63.400V168a64 64 0 0 1 64-64z" fill="#f7f3e8"/>
+  <g stroke="#14532d" stroke-width="16" stroke-linecap="round">
+    <path d="M256 178 186 286M256 178l70 108M186 286h140"/>
+  </g>
+  <circle cx="256" cy="178" r="32" fill="#f59e0b"/>
+  <circle cx="186" cy="286" r="32" fill="#14532d"/>
+  <circle cx="326" cy="286" r="32" fill="#14532d"/>
+</svg>
