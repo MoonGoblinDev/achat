@@ -66,6 +66,8 @@ jobs:
           merge-multiple: true
       - run: |
           sha256sum achat-* > SHA256SUMS
+          # Leave a release published by hand alone.
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" && exit 0
           gh release create "$GITHUB_REF_NAME" achat-* SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "achat $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
