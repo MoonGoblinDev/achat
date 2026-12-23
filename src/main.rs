@@ -507,6 +507,22 @@ fn ago(t: u64) -> String {
     }
 }
 
+/// Stops new processes from inheriting this one's input and output. Otherwise the
+/// background process keeps them open, and whoever reads our output waits forever.
+#[cfg(windows)]
+fn keep_output_private() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetStdHandle(which: u32) -> *mut std::ffi::c_void;
+        fn SetHandleInformation(handle: *mut std::ffi::c_void, mask: u32, flags: u32) -> i32;
+    }
+    const HANDLE_FLAG_INHERIT: u32 = 1;
+    // Input, output and error: -10, -11 and -12. A missing one fails harmlessly.
+    for which in [-10i32, -11, -12] {
+        unsafe { SetHandleInformation(GetStdHandle(which as u32), HANDLE_FLAG_INHERIT, 0) };
+    }
+}
+
 /// Starts the background process, detached from this terminal, if it is not running.
 fn ensure_up(st: &Store) -> Result<()> {
     if st.is_running()? {
@@ -526,6 +542,8 @@ fn ensure_up(st: &Store) -> Result<()> {
     std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0000_0008 | 0x0000_0200);
+    #[cfg(windows)]
+    keep_output_private();
     let mut child = cmd.spawn().context("cannot start the background process")?;
     let end = Instant::now() + Duration::from_secs(5);
     while Instant::now() < end {
